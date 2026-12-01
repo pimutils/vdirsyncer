@@ -65,6 +65,24 @@ class SingleFileStorage(Storage):
         self.encoding = encoding
         self._at_once = False
 
+    async def get_meta(self, key: str) -> str | None:
+        if key == "displayname":
+            try:
+                with open(self.path, self._read_mode) as f:
+                    text = f.read().decode(self.encoding)
+            except OSError as e:
+                import errno
+
+                if e.errno != errno.ENOENT:
+                    raise
+                return None
+
+            for line in text.splitlines():
+                if line.upper().startswith("X-WR-CALNAME:"):
+                    return line.split(":", 1)[1].strip() or None
+            return None
+        return await super().get_meta(key)
+
     @classmethod
     async def discover(cls, path, **kwargs):
         if kwargs.pop("collection", None) is not None:
