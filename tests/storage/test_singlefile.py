@@ -20,3 +20,23 @@ class TestSingleFileStorage(StorageTests):
             return rv
 
         return inner
+
+
+@pytest.mark.asyncio
+async def test_x_wr_calname_displayname(tmpdir):
+    path = tmpdir.join("cal.ics")
+    path.write(
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "X-WR-CALNAME:Work Calendar\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    storage = SingleFileStorage(path=str(path))
+    assert await storage.get_meta("displayname") == "Work Calendar"
+    with pytest.raises(NotImplementedError):
+        await storage.get_meta("color")
+
+    empty_path = tmpdir.join("empty.ics")
+    empty_path.write("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n")
+    empty_storage = SingleFileStorage(path=str(empty_path))
+    assert await empty_storage.get_meta("displayname") is None
