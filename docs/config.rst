@@ -272,8 +272,11 @@ CalDAV and CardDAV
 Google
 ++++++
 
-Vdirsyncer supports synchronization with Google calendars with the restriction
-that ``VTODO`` files are rejected by the server.
+Vdirsyncer supports read-only downloads of Google calendars via :storage:`http`
+and read-write synchronization via DAV (:storage:`google_calendar`).
+
+Read-only access via HTTP
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 If you only need to download events from a Google calendar, you can use
 :storage:`http` with its iCalendar (``.ics``) URL instead of the Google API.
@@ -300,8 +303,13 @@ For example, replace ``url`` below with the full iCalendar URL::
     url = "https://calendar.google.com/calendar/ical/your-calendar/private-your-token/basic.ics"
 
 This pair downloads one calendar. HTTP storage is read-only, so local changes
-are not uploaded to Google. The following instructions describe access through
-Google's APIs, which is needed for two-way synchronization.
+are not uploaded to Google.
+
+Read-write access via DAV
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Vdirsyncer supports synchronization with Google calendars with the restriction
+that ``VTODO`` files are rejected by the server.
 
 Synchronization with Google contacts is less reliable due to negligence of
 Google's CardDAV API. **Google's CardDAV implementation is allegedly a disaster
