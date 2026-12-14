@@ -74,7 +74,9 @@ class GoogleSession(dav.DAVSession):
     async def _save_token(self, token):
         """Helper function called by OAuth2Session when a token is updated."""
         checkdir(expand_path(os.path.dirname(self._token_file)), create=True)
-        with atomic_write(self._token_file, mode="w", overwrite=True) as f:
+        with atomic_write(
+            self._token_file, mode="w", overwrite=True, permissions=0o600
+        ) as f:
             json.dump(token, f)
 
     @property
