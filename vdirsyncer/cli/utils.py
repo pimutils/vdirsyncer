@@ -246,10 +246,13 @@ def save_status(
     path = expand_path(os.path.join(base_path, status_name)) + "." + data_type
     prepare_status_path(path)
 
-    with atomic_write(path, mode="w", overwrite=True) as f:
+    with atomic_write(
+        path,
+        mode="w",
+        overwrite=True,
+        permissions=STATUS_PERMISSIONS,
+    ) as f:
         json.dump(data, f)
-
-    os.chmod(path, STATUS_PERMISSIONS)
 
 
 def storage_class_from_config(config):
