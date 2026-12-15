@@ -9,17 +9,13 @@ Package maintainers and users who have to manually update their installation
 may want to subscribe to `GitHub's tag feed
 <https://github.com/pimutils/vdirsyncer/tags.atom>`_.
 
-Unreleased
-==========
+Version 0.21.1
+==============
 
 - ``atomic_write`` no longer resets file permissions to ``0600`` on every
   write: existing files keep their permissions, new files are created as
   ``0666`` subject to the umask, and token and status files stay ``0600``.
   :gh:`1133`
-
-Version 0.21.1
-==============
-
 - Mark ``aiostream 0.8.x`` as supported.
 
 Version 0.21.0

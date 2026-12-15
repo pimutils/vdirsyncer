@@ -247,7 +247,10 @@ def save_status(
     prepare_status_path(path)
 
     with atomic_write(
-        path, mode="w", overwrite=True, permissions=STATUS_PERMISSIONS
+        path,
+        mode="w",
+        overwrite=True,
+        permissions=STATUS_PERMISSIONS,
     ) as f:
         json.dump(data, f)
 
