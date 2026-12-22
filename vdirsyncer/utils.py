@@ -214,11 +214,8 @@ def atomic_write(dest, mode="wb", overwrite=False, permissions=None):
     fd, src = tempfile.mkstemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
     file = os.fdopen(fd, mode=mode)
 
-    # mkstemp always creates the temporary file with 0600 permissions, so
-    # without this every write would reset the destination to 0600. Keep
-    # the permissions of an existing file, and create new files as 0666
-    # subject to the umask, like open() does. Callers writing private
-    # data (for example OAuth tokens) pass explicit permissions.
+    # Keep permissions of existing files and create new files as 0666
+    # (subject to umask).
     if permissions is None:
         try:
             permissions = stat.S_IMODE(os.stat(dest).st_mode)
