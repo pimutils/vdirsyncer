@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import logging
+import os
+import stat
+import sys
 
 import aiohttp
 import click_log
@@ -121,3 +124,41 @@ def test_open_graphical_browser(monkeypatch):
         utils.open_graphical_browser("http://example.com")
 
     assert "No graphical browser found" in str(excinfo.value)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_atomic_write_preserves_permissions(tmp_path):
+    dest = tmp_path / "calendar.ics"
+    dest.write_bytes(b"old")
+    os.chmod(dest, 0o644)
+
+    with utils.atomic_write(str(dest), overwrite=True) as f:
+        f.write(b"new")
+
+    assert dest.read_bytes() == b"new"
+    assert stat.S_IMODE(os.stat(dest).st_mode) == 0o644
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_atomic_write_new_file_respects_umask(tmp_path):
+    dest = tmp_path / "calendar.ics"
+    old_umask = os.umask(0o022)
+    try:
+        with utils.atomic_write(str(dest)) as f:
+            f.write(b"new")
+    finally:
+        os.umask(old_umask)
+
+    assert stat.S_IMODE(os.stat(dest).st_mode) == 0o644
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_atomic_write_explicit_permissions(tmp_path):
+    dest = tmp_path / "token"
+    dest.write_bytes(b"old")
+    os.chmod(dest, 0o644)
+
+    with utils.atomic_write(str(dest), overwrite=True, permissions=0o600) as f:
+        f.write(b"new")
+
+    assert stat.S_IMODE(os.stat(dest).st_mode) == 0o600

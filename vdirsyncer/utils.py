@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import os
+import stat
 import sys
 import tempfile
 import uuid
@@ -206,12 +207,23 @@ def open_graphical_browser(url, new=0, autoraise=True):
 
 
 @contextlib.contextmanager
-def atomic_write(dest, mode="wb", overwrite=False):
+def atomic_write(dest, mode="wb", overwrite=False, permissions=None):
     if "w" not in mode:
         raise RuntimeError("`atomic_write` requires write access")
 
     fd, src = tempfile.mkstemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
     file = os.fdopen(fd, mode=mode)
+
+    # Keep permissions of existing files and create new files as 0666
+    # (subject to umask).
+    if permissions is None:
+        try:
+            permissions = stat.S_IMODE(os.stat(dest).st_mode)
+        except FileNotFoundError:
+            umask = os.umask(0)
+            os.umask(umask)
+            permissions = 0o666 & ~umask
+    os.chmod(src, permissions)
 
     try:
         yield file
