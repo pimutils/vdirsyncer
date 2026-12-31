@@ -390,3 +390,109 @@ def test_component_contains():
 
     with pytest.raises(ValueError):
         42 in item  # noqa: B015, this check raises.
+
+
+def test_vcalendar_with_uid_before_vevent():
+    raw = dedent(
+        """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        PRODID:-//Test//Test//EN
+        UID:calendar-uid-123
+        BEGIN:VEVENT
+        DTSTART:20140325T084000Z
+        DTEND:20140325T101000Z
+        UID:event-uid-456
+        SUMMARY:Test Event
+        END:VEVENT
+        END:VCALENDAR
+        """
+    ).strip()
+
+    assert vobject.Item(raw).uid == "event-uid-456"
+
+
+def test_vcalendar_with_uid_after_vevent():
+    raw = dedent(
+        """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        PRODID:-//Test//Test//EN
+        BEGIN:VEVENT
+        DTSTART:20140325T084000Z
+        DTEND:20140325T101000Z
+        UID:event-uid-456
+        SUMMARY:Test Event
+        END:VEVENT
+        UID:calendar-uid-123
+        END:VCALENDAR
+        """
+    ).strip()
+
+    assert vobject.Item(raw).uid == "event-uid-456"
+
+
+def test_vcalendar_with_uid_and_multiple_vevents():
+    raw = dedent(
+        """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        PRODID:-//Test//Test//EN
+        UID:calendar-uid-123
+        BEGIN:VEVENT
+        DTSTART:20140325T084000Z
+        UID:recurring-event-uid
+        SUMMARY:Master
+        END:VEVENT
+        BEGIN:VEVENT
+        DTSTART:20140425T084000Z
+        RECURRENCE-ID:20140425T084000Z
+        UID:recurring-event-uid
+        SUMMARY:Override
+        END:VEVENT
+        END:VCALENDAR
+        """
+    ).strip()
+
+    assert vobject.Item(raw).uid == "recurring-event-uid"
+
+
+def test_vcalendar_with_uid_and_vtodo():
+    raw = dedent(
+        """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        PRODID:-//Test//Test//EN
+        UID:calendar-uid-123
+        BEGIN:VTODO
+        UID:todo-uid-789
+        SUMMARY:Test Todo
+        END:VTODO
+        END:VCALENDAR
+        """
+    ).strip()
+
+    assert vobject.Item(raw).uid == "todo-uid-789"
+
+
+def test_vcalendar_uid_fallback_without_subcomponent_uid():
+    raw = dedent(
+        """
+        BEGIN:VCALENDAR
+        VERSION:2.0
+        PRODID:-//Test//Test//EN
+        UID:calendar-uid-123
+        BEGIN:VEVENT
+        DTSTART:20140325T084000Z
+        SUMMARY:No UID
+        END:VEVENT
+        END:VCALENDAR
+        """
+    ).strip()
+
+    assert vobject.Item(raw).uid == "calendar-uid-123"
+
+
+def test_vcard_uid_unaffected():
+    raw = VCARD_TEMPLATE.format(r=1, uid="vcard-uid-1")
+    assert vobject.Item(raw).uid == "vcard-uid-1"
