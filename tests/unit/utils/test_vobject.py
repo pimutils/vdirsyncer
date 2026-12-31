@@ -390,3 +390,34 @@ def test_component_contains():
 
     with pytest.raises(ValueError):
         42 in item  # noqa: B015, this check raises.
+
+
+@pytest.mark.parametrize("uid_prop", ["uid", "Uid", "uId", "UID"])
+def test_case_insensitive_uid_vcard(uid_prop):
+    raw = (
+        f"BEGIN:VCARD\r\nVERSION:4.0\r\n"
+        f"{uid_prop}:Hello-World\r\nFN:Alice\r\nEND:VCARD\r\n"
+    )
+    item = vobject.Item(raw)
+    assert item.uid == "Hello-World"
+
+    replaced = item.with_uid("New-UID")
+    assert replaced.uid == "New-UID"
+    assert replaced.raw.upper().count("\nUID:") == 1
+    assert f"{uid_prop}:" not in replaced.raw or uid_prop == "UID"
+
+
+@pytest.mark.parametrize("uid_prop", ["uid", "Uid", "uId"])
+def test_case_insensitive_uid_with_params_and_folding(uid_prop):
+    raw = (
+        f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+        f"BEGIN:VEVENT\r\n{uid_prop};value=text:Hello\r\n -World\r\n"
+        f"SUMMARY:Test\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    item = vobject.Item(raw)
+    assert item.uid == "Hello-World"
+
+    replaced = item.with_uid("new-uid")
+    assert replaced.uid == "new-uid"
+    assert replaced.raw.upper().count("\nUID:") == 1
+    assert replaced.raw.upper().count("\nUID;") == 0

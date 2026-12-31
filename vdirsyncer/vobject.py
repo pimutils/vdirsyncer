@@ -314,19 +314,22 @@ class _Component:
         yield f"END:{self.name}"
 
     def __delitem__(self, key):
-        prefix = (f"{key}:", f"{key};")
+        key_upper = key.upper()
+        prefix = (f"{key_upper}:", f"{key_upper};")
         new_lines = []
         lineiter = iter(self.props)
         while True:
             for line in lineiter:
-                if line.startswith(prefix):
+                if line.upper().startswith(prefix):
                     break
                 new_lines.append(line)
             else:
                 break
 
             for line in lineiter:
-                if not line.startswith((" ", "\t", *prefix)):
+                if not line.startswith((" ", "\t")) and not line.upper().startswith(
+                    prefix
+                ):
                     new_lines.append(line)
                     break
 
@@ -349,15 +352,18 @@ class _Component:
         raise ValueError(obj)
 
     def __getitem__(self, key):
-        prefix_without_params = f"{key}:"
-        prefix_with_params = f"{key};"
+        key_upper = key.upper()
+        prefix_without_params = f"{key_upper}:"
+        prefix_with_params = f"{key_upper};"
+        prefix_len = len(key) + 1
         iterlines = iter(self.props)
         for line in iterlines:
-            if line.startswith(prefix_without_params):
-                rv = line[len(prefix_without_params) :]
+            line_upper = line.upper()
+            if line_upper.startswith(prefix_without_params):
+                rv = line[prefix_len:]
                 break
-            if line.startswith(prefix_with_params):
-                rv = line[len(prefix_with_params) :].split(":", 1)[-1]
+            if line_upper.startswith(prefix_with_params):
+                rv = line[prefix_len:].split(":", 1)[-1]
                 break
         else:
             raise KeyError
