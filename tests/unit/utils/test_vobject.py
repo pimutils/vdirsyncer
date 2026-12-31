@@ -394,7 +394,10 @@ def test_component_contains():
 
 @pytest.mark.parametrize("uid_prop", ["uid", "Uid", "uId", "UID"])
 def test_case_insensitive_uid_vcard(uid_prop):
-    raw = f"BEGIN:VCARD\r\nVERSION:4.0\r\n{uid_prop}:Hello-World\r\nFN:Alice\r\nEND:VCARD\r\n"
+    raw = (
+        f"BEGIN:VCARD\r\nVERSION:4.0\r\n"
+        f"{uid_prop}:Hello-World\r\nFN:Alice\r\nEND:VCARD\r\n"
+    )
     item = vobject.Item(raw)
     assert item.uid == "Hello-World"
 
