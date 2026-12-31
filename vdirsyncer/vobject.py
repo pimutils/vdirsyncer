@@ -69,8 +69,15 @@ class Item:
     def uid(self):
         """Global identifier of the item, across storages, doesn't change after
         a modification of the item."""
-        # Don't actually parse component, but treat all lines as single
-        # component, avoiding traversal through all subcomponents.
+        parsed = self.parsed
+        if parsed is not None and parsed.name == "VCALENDAR":
+            for component in parsed.subcomponents:
+                if component.name in ("VEVENT", "VTODO", "VJOURNAL"):
+                    uid = component.get("UID")
+                    if uid and uid.strip():
+                        return uid.strip()
+        # Fall back to treating all lines as a single component (e.g. VCARD,
+        # unparseable items, or VCALENDAR without a subcomponent UID).
         x = _Component("TEMP", self.raw.splitlines(), [])
         try:
             return x["UID"].strip() or None
