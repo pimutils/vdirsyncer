@@ -65,6 +65,45 @@ class SingleFileStorage(Storage):
         self.encoding = encoding
         self._at_once = False
 
+    async def get_meta(self, key: str) -> str | None:
+        if key == "displayname":
+            try:
+                with open(self.path, self._read_mode) as f:
+                    text = f.read().decode(self.encoding)
+            except OSError as e:
+                import errno
+
+                if e.errno != errno.ENOENT:
+                    raise
+                return None
+
+            rfc_name = None
+            x_name = None
+            depth = 0
+            for line in text.splitlines():
+                upper = line.upper()
+                if upper == "BEGIN:VCALENDAR":
+                    depth = 1
+                    continue
+                if depth > 0 and upper.startswith("BEGIN:"):
+                    depth += 1
+                    continue
+                if depth > 0 and upper.startswith("END:"):
+                    depth -= 1
+                    continue
+                if depth != 1:
+                    continue
+                if upper.startswith(("NAME:", "NAME;")):
+                    val = line.split(":", 1)[1].strip()
+                    if val and rfc_name is None:
+                        rfc_name = val
+                elif upper.startswith(("X-WR-CALNAME:", "X-WR-CALNAME;")):
+                    val = line.split(":", 1)[1].strip()
+                    if val and x_name is None:
+                        x_name = val
+            return rfc_name or x_name
+        return await super().get_meta(key)
+
     @classmethod
     async def discover(cls, path, **kwargs):
         if kwargs.pop("collection", None) is not None:
