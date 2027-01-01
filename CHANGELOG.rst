@@ -9,6 +9,12 @@ Package maintainers and users who have to manually update their installation
 may want to subscribe to `GitHub's tag feed
 <https://github.com/pimutils/vdirsyncer/tags.atom>`_.
 
+Version 0.22.0
+==============
+
+- Progress messages such as ``Syncing ...`` are now printed to stdout. Warnings,
+  errors and debug output still go to stderr. :gh:`1012`
+
 Version 0.21.1
 ==============
 

@@ -14,7 +14,25 @@ from vdirsyncer import BUGTRACKER_HOME
 from vdirsyncer import __version__
 
 cli_logger = logging.getLogger(__name__)
-click_log.basic_config("vdirsyncer")
+
+
+class CliLogHandler(click_log.ClickHandler):
+    """Write regular progress messages to stdout and everything else to stderr."""
+
+    def emit(self, record):
+        try:
+            click.echo(self.format(record), err=record.levelno != logging.INFO)
+        except Exception:
+            self.handleError(record)
+
+
+def setup_logging():
+    handler = CliLogHandler()
+    handler.formatter = click_log.ColorFormatter()
+    click_log.basic_config("vdirsyncer").handlers = [handler]
+
+
+setup_logging()
 
 # add short option for the help option
 click_context_settings = {"help_option_names": ["-h", "--help"]}
