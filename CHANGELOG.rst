@@ -13,6 +13,8 @@ Version 0.21.1
 ==============
 
 - Mark ``aiostream 0.8.x`` as supported.
+- Show a helpful error message instead of a traceback when the status database
+  is locked.
 
 Version 0.21.0
 ==============
