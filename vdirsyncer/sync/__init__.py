@@ -31,6 +31,13 @@ from .status import SqliteStatus
 from .status import SubStatus
 
 sync_logger = logging.getLogger(__name__)
+_MALFORMED_ITEM_EXCERPT_LEN = 200
+
+
+def _format_item_excerpt(raw: str) -> str:
+    if len(raw) <= _MALFORMED_ITEM_EXCERPT_LEN:
+        return repr(raw)
+    return f"{raw[:_MALFORMED_ITEM_EXCERPT_LEN]!r}... ({len(raw)} chars total)"
 
 
 class _StorageInfo:
@@ -67,6 +74,13 @@ class _StorageInfo:
         # Prefetch items
         if prefetch:
             async for href, item, etag in self.storage.get_multi(prefetch):
+                if sync_logger.isEnabledFor(logging.DEBUG) and item.parsed is None:
+                    sync_logger.debug(
+                        "Item %r in %s is malformed: %s",
+                        href,
+                        self.storage,
+                        _format_item_excerpt(item.raw),
+                    )
                 _store_props(
                     item.ident,
                     ItemMetadata(href=href, hash=item.hash, etag=etag),
