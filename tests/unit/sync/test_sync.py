@@ -748,6 +748,33 @@ async def test_duplicate_hrefs():
         await sync(a, b, status)
 
 
+@contextlib.contextmanager
+def _capture_sync_logs(level: int):
+    """Capture vdirsyncer.sync records regardless of pytest's caplog version.
+
+    click_log sets propagate=False on the "vdirsyncer" logger, so older pytest
+    versions never deliver these records to caplog's root handler.
+    """
+    records: list[logging.LogRecord] = []
+
+    class _Collector(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            record.message = record.getMessage()
+            records.append(record)
+
+    logger = logging.getLogger("vdirsyncer.sync")
+    original_level = logger.level
+    handler = _Collector()
+    handler.setLevel(level)
+    logger.addHandler(handler)
+    logger.setLevel(level)
+    try:
+        yield records
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(original_level)
+
+
 @pytest.mark.parametrize(
     "raw",
     [
@@ -757,15 +784,15 @@ async def test_duplicate_hrefs():
     ],
 )
 @pytest.mark.asyncio
-async def test_malformed_item_logged_in_debug(caplog, raw):
+async def test_malformed_item_logged_in_debug(raw):
     a = MemoryStorage()
     b = MemoryStorage()
     a.items["broken.ics"] = ("etag1", Item(raw))
 
-    with caplog.at_level(logging.DEBUG, logger="vdirsyncer.sync"):
+    with _capture_sync_logs(logging.DEBUG) as records:
         await sync(a, b, {})
 
-    malformed_logs = [r for r in caplog.records if "malformed" in r.message]
+    malformed_logs = [r for r in records if "malformed" in r.message]
     assert len(malformed_logs) == 1
     assert malformed_logs[0].levelno == logging.DEBUG
     assert "broken.ics" in malformed_logs[0].message
@@ -773,16 +800,16 @@ async def test_malformed_item_logged_in_debug(caplog, raw):
 
 
 @pytest.mark.asyncio
-async def test_malformed_item_excerpt_truncated(caplog):
+async def test_malformed_item_excerpt_truncated():
     a = MemoryStorage()
     b = MemoryStorage()
     raw = "BEGIN:VCALENDAR\r\nSUMMARY:" + ("x" * 500)
     a.items["huge.ics"] = ("etag1", Item(raw))
 
-    with caplog.at_level(logging.DEBUG, logger="vdirsyncer.sync"):
+    with _capture_sync_logs(logging.DEBUG) as records:
         await sync(a, b, {})
 
-    malformed_logs = [r for r in caplog.records if "malformed" in r.message]
+    malformed_logs = [r for r in records if "malformed" in r.message]
     assert len(malformed_logs) == 1
     msg = malformed_logs[0].message
     assert "huge.ics" in msg
@@ -792,34 +819,34 @@ async def test_malformed_item_excerpt_truncated(caplog):
 
 
 @pytest.mark.asyncio
-async def test_malformed_item_not_logged_without_debug(caplog):
+async def test_malformed_item_not_logged_without_debug():
     a = MemoryStorage()
     b = MemoryStorage()
     raw = "BEGIN:VCALENDAR\r\nSUMMARY:secret-body"
     a.items["broken.ics"] = ("etag1", Item(raw))
 
-    with caplog.at_level(logging.INFO, logger="vdirsyncer.sync"):
+    with _capture_sync_logs(logging.INFO) as records:
         await sync(a, b, {})
 
-    assert not any("malformed" in r.message for r in caplog.records)
-    assert not any("secret-body" in r.message for r in caplog.records)
+    assert not any("malformed" in r.message for r in records)
+    assert not any("secret-body" in r.message for r in records)
 
 
 @pytest.mark.asyncio
-async def test_valid_item_not_logged_as_malformed(caplog):
+async def test_valid_item_not_logged_as_malformed():
     a = MemoryStorage()
     b = MemoryStorage()
     raw = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ok\r\nFN:Alice\r\nEND:VCARD"
     a.items["ok.vcf"] = ("etag1", Item(raw))
 
-    with caplog.at_level(logging.DEBUG, logger="vdirsyncer.sync"):
+    with _capture_sync_logs(logging.DEBUG) as records:
         await sync(a, b, {})
 
-    assert not any("malformed" in r.message for r in caplog.records)
+    assert not any("malformed" in r.message for r in records)
 
 
 @pytest.mark.asyncio
-async def test_malformed_item_logged_before_ident_conflict(caplog):
+async def test_malformed_item_logged_before_ident_conflict():
     a = MemoryStorage()
     b = MemoryStorage()
     raw = "BEGIN:VCARD\r\nUID:dup"
@@ -827,12 +854,12 @@ async def test_malformed_item_logged_before_ident_conflict(caplog):
     a.items["second.vcf"] = ("etag2", Item(raw))
 
     with (
-        caplog.at_level(logging.DEBUG, logger="vdirsyncer.sync"),
+        _capture_sync_logs(logging.DEBUG) as records,
         pytest.raises(IdentConflict),
     ):
         await sync(a, b, {})
 
-    malformed_logs = [r for r in caplog.records if "malformed" in r.message]
+    malformed_logs = [r for r in records if "malformed" in r.message]
     assert len(malformed_logs) == 2
     assert any("first.vcf" in r.message for r in malformed_logs)
     assert any("second.vcf" in r.message for r in malformed_logs)
