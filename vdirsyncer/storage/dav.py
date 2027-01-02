@@ -21,6 +21,7 @@ from vdirsyncer.exceptions import Error
 from vdirsyncer.http import USERAGENT
 from vdirsyncer.http import prepare_auth
 from vdirsyncer.http import prepare_client_cert
+from vdirsyncer.http import prepare_retry
 from vdirsyncer.http import prepare_verify
 from vdirsyncer.vobject import Item
 
@@ -374,11 +375,13 @@ class DAVSession:
         useragent=USERAGENT,
         verify_fingerprint=None,
         auth_cert=None,
+        retry=5,
         *,
         connector: aiohttp.BaseConnector,
     ):
         self._settings = {
             "cert": prepare_client_cert(auth_cert),
+            "retry": prepare_retry(retry),
         }
         auth = prepare_auth(auth, username, password)
         if auth:

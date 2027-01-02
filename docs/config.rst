@@ -191,6 +191,7 @@ CalDAV and CardDAV
         #useragent = "vdirsyncer/0.16.4"
         #verify_fingerprint = null
         #auth_cert = null
+        #retry = 5
 
     You can set a timerange to synchronize with the parameters ``start_date``
     and ``end_date``. Inside those parameters, you can use any Python
@@ -231,6 +232,9 @@ CalDAV and CardDAV
     :param auth_cert: Optional. Either a path to a certificate with a client
         certificate and the key or a list of paths to the files with them.
     :param useragent: Default ``vdirsyncer``.
+    :param retry: Optional. Maximum number of attempts for requests failing
+        due to transient network errors or rate limiting. The default is 5.
+        Set to 1 to disable retrying.
 
 
 .. storage:: carddav
@@ -250,6 +254,7 @@ CalDAV and CardDAV
      #verify_fingerprint = null
      #auth_cert = null
      #use_vcard_4 = false
+     #retry = 5
 
    :param url: Base URL or an URL to an addressbook.
    :param username: Username for authentication.
@@ -268,6 +273,9 @@ CalDAV and CardDAV
                      with them.
    :param useragent: Default ``vdirsyncer``.
    :param use_vcard_4: Whether the server use vCard 4.0.
+   :param retry: Optional. Maximum number of attempts for requests failing
+       due to transient network errors or rate limiting. The default is 5.
+       Set to 1 to disable retrying.
 
 Google
 ++++++
@@ -347,12 +355,16 @@ itself or write anything to it.
        #start_date = null
        #end_date = null
        #item_types = []
+       #retry = 5
 
    Please refer to :storage:`caldav` regarding the ``item_types`` and timerange parameters.
 
    :param token_file: A filepath where access tokens are stored.
    :param client_id/client_secret: OAuth credentials, obtained from the Google
                                    API Manager.
+   :param retry: Optional. Maximum number of attempts for requests failing
+                 due to transient network errors or rate limiting. The default
+                 is 5. Set to 1 to disable retrying.
 
 .. storage:: google_contacts
 
@@ -365,10 +377,14 @@ itself or write anything to it.
        token_file = "..."
        client_id = "..."
        client_secret = "..."
+       #retry = 5
 
    :param token_file: A filepath where access tokens are stored.
    :param client_id/client_secret: OAuth credentials, obtained from the Google
                                    API Manager.
+   :param retry: Optional. Maximum number of attempts for requests failing
+                 due to transient network errors or rate limiting. The default
+                 is 5. Set to 1 to disable retrying.
 
 The current flow is not ideal, but Google has deprecated the previous APIs used
 for this without providing a suitable replacement. See :gh:`975` for discussion
@@ -494,6 +510,7 @@ leads to an error.
         [storage holidays_remote]
         type = "http"
         url = https://example.com/holidays_from_hicksville.ics
+        #retry = 5
         #filter_hook = null
 
     Too many WebCAL providers generate UIDs of all ``VEVENT``-components
@@ -519,6 +536,9 @@ leads to an error.
     :param auth_cert: Optional. Either a path to a certificate with a client
         certificate and the key or a list of paths to the files with them.
     :param useragent: Default ``vdirsyncer``.
+    :param retry: Optional. Maximum number of attempts for requests failing
+        due to transient network errors or rate limiting. The default is 5.
+        Set to 1 to disable retrying.
     :param filter_hook: Optional. A filter command to call for each fetched
         item, passed in raw form to stdin and returned via stdout.
         If nothing is returned by the filter command, the item is skipped.

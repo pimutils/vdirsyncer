@@ -12,6 +12,10 @@ may want to subscribe to `GitHub's tag feed
 Version 0.21.1
 ==============
 
+- Add ``retry`` parameter to http-ish storages (``caldav``, ``carddav``,
+  ``google_calendar``, ``google_contacts`` and ``http``), configuring the
+  maximum number of attempts for requests failing due to transient network
+  errors or rate limiting. :gh:`603`
 - Mark ``aiostream 0.8.x`` as supported.
 
 Version 0.21.0

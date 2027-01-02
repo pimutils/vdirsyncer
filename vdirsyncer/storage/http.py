@@ -10,6 +10,7 @@ from vdirsyncer import exceptions
 from vdirsyncer.http import USERAGENT
 from vdirsyncer.http import prepare_auth
 from vdirsyncer.http import prepare_client_cert
+from vdirsyncer.http import prepare_retry
 from vdirsyncer.http import prepare_verify
 from vdirsyncer.http import request
 from vdirsyncer.vobject import Item
@@ -39,6 +40,7 @@ class HttpStorage(Storage):
         useragent=USERAGENT,
         verify_fingerprint=None,
         auth_cert=None,
+        retry=5,
         filter_hook=None,
         *,
         connector,
@@ -49,6 +51,7 @@ class HttpStorage(Storage):
         self._settings = {
             "cert": prepare_client_cert(auth_cert),
             "latin1_fallback": False,
+            "retry": prepare_retry(retry),
         }
         auth = prepare_auth(auth, username, password)
         if auth:

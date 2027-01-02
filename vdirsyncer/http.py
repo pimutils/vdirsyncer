@@ -16,7 +16,7 @@ import requests.auth
 from aiohttp import ServerDisconnectedError
 from aiohttp import ServerTimeoutError
 from requests.utils import parse_dict_header
-from tenacity import retry
+from tenacity import AsyncRetrying
 from tenacity import retry_if_exception_type
 from tenacity import stop_after_attempt
 from tenacity import wait_exponential
@@ -156,6 +156,14 @@ def prepare_client_cert(cert):
     return cert
 
 
+def prepare_retry(retry):
+    if not isinstance(retry, int) or isinstance(retry, bool) or retry < 1:
+        raise exceptions.UserError(
+            f"Invalid value for retry ({retry}), must be a positive integer."
+        )
+    return retry
+
+
 class TransientNetworkError(exceptions.Error):
     """Transient network condition that should be retried."""
 
@@ -205,21 +213,13 @@ async def _is_quota_exceeded_google(response: aiohttp.ClientResponse) -> bool:
     return False
 
 
-@retry(
-    stop=stop_after_attempt(5),
-    wait=wait_exponential(multiplier=1, min=4, max=10),
-    retry=(
-        retry_if_exception_type(UsageLimitReached)
-        | retry_if_exception_type(TransientNetworkError)
-    ),
-    reraise=True,
-)
 async def request(
     method,
     url,
     session,
     auth=None,
     latin1_fallback=True,
+    retry=5,
     **kwargs,
 ):
     """Wrapper method for requests, to ease logging and mocking as well as to
@@ -236,8 +236,37 @@ async def request(
         autodetection (usually ending up with utf8) instead of plainly falling
         back to this silly default. See
         https://github.com/kennethreitz/requests/issues/2042
+    :param retry: Maximum number of attempts for transient network errors and
+        rate limiting. The default is 5; use 1 to disable retrying.
     """
+    retryer = AsyncRetrying(
+        stop=stop_after_attempt(retry),
+        wait=wait_exponential(multiplier=1, min=4, max=10),
+        retry=(
+            retry_if_exception_type(UsageLimitReached)
+            | retry_if_exception_type(TransientNetworkError)
+        ),
+        reraise=True,
+    )
+    return await retryer(
+        _request,
+        method,
+        url,
+        session,
+        auth=auth,
+        latin1_fallback=latin1_fallback,
+        **kwargs,
+    )
 
+
+async def _request(
+    method,
+    url,
+    session,
+    auth=None,
+    latin1_fallback=True,
+    **kwargs,
+):
     # TODO: Support for client-side certifications.
 
     session.hooks = {"response": _fix_redirects}
