@@ -14,6 +14,7 @@ import aiohttp
 import click
 
 from vdirsyncer import exceptions
+from vdirsyncer.http import prepare_retry
 from vdirsyncer.utils import atomic_write
 from vdirsyncer.utils import checkdir
 from vdirsyncer.utils import expand_path
@@ -45,6 +46,7 @@ class GoogleSession(dav.DAVSession):
         client_id,
         client_secret,
         url=None,
+        retry=5,
         *,
         connector: aiohttp.BaseConnector,
     ):
@@ -56,7 +58,9 @@ class GoogleSession(dav.DAVSession):
             self.url = url
 
         self.useragent = client_id
-        self._settings = {}
+        self._settings = {
+            "retry": prepare_retry(retry),
+        }
         self.connector = connector
 
         self._token_file = Path(expand_path(token_file))
@@ -192,6 +196,7 @@ class GoogleCalendarStorage(dav.CalDAVStorage):
         start_date=None,
         end_date=None,
         item_types=(),
+        retry=5,
         **kwargs,
     ):
         if not kwargs.get("collection"):
@@ -204,6 +209,7 @@ class GoogleCalendarStorage(dav.CalDAVStorage):
             start_date=start_date,
             end_date=end_date,
             item_types=item_types,
+            retry=retry,
             **kwargs,
         )
 
@@ -231,7 +237,7 @@ class GoogleContactsStorage(dav.CardDAVStorage):
 
     storage_name = "google_contacts"
 
-    def __init__(self, token_file, client_id, client_secret, **kwargs):
+    def __init__(self, token_file, client_id, client_secret, retry=5, **kwargs):
         if not kwargs.get("collection"):
             raise exceptions.CollectionRequired
 
@@ -239,6 +245,7 @@ class GoogleContactsStorage(dav.CardDAVStorage):
             token_file=token_file,
             client_id=client_id,
             client_secret=client_secret,
+            retry=retry,
             **kwargs,
         )
 
